@@ -163,6 +163,7 @@ def _hint(player, mission, hint_index):
         print(f"     {hints[hint_index]}")
         hint_index += 1
         player.hints_used += 1
+        player.record_hint(mission["id"])   # pour la révision espacée
         player.xp = max(0, player.xp - 5)
         player.save()
         info("-5 XP pour l'utilisation d'un indice.")
@@ -195,7 +196,11 @@ def _complete(player, mission, already_done):
             _, lvl_title, lvl_icon = LEVELS[player.level]
             level_up_animation(lvl_title, lvl_icon)
 
+        player.touch_today()          # met à jour la série de jours
         player.save()
+        for _aid, _label, _desc in player.new_achievements():
+            print(f"\n{MAGENTA}{BOLD}  🏆 Succès débloqué : {_label}{RESET}  {DIM}— {_desc}{RESET}")
+            player.save()
     else:
         info("Mission déjà complétée — pas d'XP supplémentaire.")
 
@@ -307,6 +312,8 @@ def run_text_mission(player, mission, chain=True):
             _complete(player, mission, already_done)
             return "done" if not chain else _after_mission(player, mission)
 
+        player.record_fail(mission["id"])   # pour la révision espacée
+        player.save()
         error(f"Ce n'est pas tout à fait ça... Tape 'hint' si tu bloques.")
         press_enter()
 

@@ -38,6 +38,30 @@ LEVELS = [
     (4000, "Legend",         "💀"),
 ]
 
+
+def _labs_done(p):
+    """Nombre de missions 💻 (vrai shell) déjà réussies."""
+    try:
+        from core.labs import LABS
+        return sum(1 for mid in p.completed_missions if mid in LABS)
+    except Exception:
+        return 0
+
+
+# Succès débloquables : (id, libellé, description, condition(player) -> bool)
+ACHIEVEMENTS = [
+    ("first_blood", "🩸 Premier sang",   "Réussir ta 1re mission",      lambda p: len(p.completed_missions) >= 1),
+    ("ten",         "🔟 Déca",           "10 missions réussies",         lambda p: len(p.completed_missions) >= 10),
+    ("fifty",       "🌟 Cinquantaine",   "50 missions réussies",         lambda p: len(p.completed_missions) >= 50),
+    ("hundred",     "💯 Centurion",      "100 missions réussies",        lambda p: len(p.completed_missions) >= 100),
+    ("explorer",    "🗺️  Explorateur",   "5 catégories débloquées",      lambda p: len(p.unlocked_categories) >= 5),
+    ("cartograph",  "🧭 Cartographe",    "10 catégories débloquées",     lambda p: len(p.unlocked_categories) >= 10),
+    ("lab_rat",     "💻 Rat de labo",    "20 missions en vrai shell",    lambda p: _labs_done(p) >= 20),
+    ("streak3",     "🔥 Régulier",       "Série de 3 jours",             lambda p: p.best_streak >= 3),
+    ("streak7",     "🔥 Assidu",         "Série de 7 jours",             lambda p: p.best_streak >= 7),
+    ("elite",       "🟣 Elite",          "Atteindre le rang Elite Hacker", lambda p: p.level >= 3),
+]
+
 # Anciennes catégories supprimées (missions.py retiré)
 _LEGACY_CATEGORIES = {
     "linux_basics", "recon", "web", "exploitation",
@@ -128,6 +152,13 @@ class Player:
         self.restored_from_backup = False
         self.sandbox = True  # missions 💻 dans le vrai shell (Docker)
         self.fuzzy = True    # choix des missions via le sélecteur flou fzf (si installé)
+        # suivi d'activité & apprentissage
+        self.streak = 0          # jours consécutifs avec au moins une réussite
+        self.best_streak = 0     # meilleure série atteinte
+        self.last_played = None  # "YYYY-MM-DD" du dernier jour de réussite
+        self.play_dates = []     # jours (YYYY-MM-DD) avec au moins une réussite
+        self.attempts = {}       # id -> {"fails": int, "hints": int} (révision)
+        self.achievements = []   # ids des succès débloqués
 
     def get_level_info(self):
         current = LEVELS[0]
@@ -164,6 +195,64 @@ class Player:
             self.unlock_category(cat)
         return new_unlocks
 
+    # ── Suivi d'activité & apprentissage ──────────────────────────────
+    def _today(self):
+        return datetime.now().strftime("%Y-%m-%d")
+
+    def touch_today(self):
+        """À appeler à chaque mission réussie : met à jour la série de jours."""
+        from datetime import date
+        today = self._today()
+        if self.last_played == today:
+            return  # déjà compté aujourd'hui
+        gap = 99
+        if self.last_played:
+            try:
+                y, m, d = map(int, self.last_played.split("-"))
+                gap = (date.today() - date(y, m, d)).days
+            except ValueError:
+                gap = 99
+        self.streak = self.streak + 1 if gap == 1 else 1
+        self.last_played = today
+        self.best_streak = max(self.best_streak, self.streak)
+        if today not in self.play_dates:
+            self.play_dates.append(today)
+            self.play_dates = self.play_dates[-60:]  # on garde 60 jours
+
+    def record_hint(self, mission_id):
+        a = self.attempts.setdefault(mission_id, {"fails": 0, "hints": 0})
+        a["hints"] = a.get("hints", 0) + 1
+
+    def record_fail(self, mission_id):
+        a = self.attempts.setdefault(mission_id, {"fails": 0, "hints": 0})
+        a["fails"] = a.get("fails", 0) + 1
+
+    def tricky_missions(self, limit=None):
+        """Missions où tu as galéré (échecs + indices), les plus dures d'abord.
+        Renvoie une liste d'ids (réussies ou non : réviser reste utile)."""
+        scored = []
+        for mid, a in self.attempts.items():
+            score = a.get("fails", 0) + a.get("hints", 0)
+            if score > 0:
+                scored.append((score, mid))
+        scored.sort(key=lambda t: t[0], reverse=True)
+        ids = [mid for _s, mid in scored]
+        return ids[:limit] if limit else ids
+
+    def new_achievements(self):
+        """Débloque les succès nouvellement atteints. Renvoie [(id, label, desc), …]."""
+        newly = []
+        for aid, label, desc, cond in ACHIEVEMENTS:
+            if aid not in self.achievements:
+                try:
+                    ok = cond(self)
+                except Exception:
+                    ok = False
+                if ok:
+                    self.achievements.append(aid)
+                    newly.append((aid, label, desc))
+        return newly
+
     def save(self):
         data = {
             "name": self.name,
@@ -175,6 +264,12 @@ class Player:
             "created_at": self.created_at,
             "sandbox": self.sandbox,
             "fuzzy": self.fuzzy,
+            "streak": self.streak,
+            "best_streak": self.best_streak,
+            "last_played": self.last_played,
+            "play_dates": self.play_dates,
+            "attempts": self.attempts,
+            "achievements": self.achievements,
         }
         data["_migrated"] = True
         # garde la version précédente : une seule mauvaise écriture ne fait pas tout perdre
@@ -215,8 +310,16 @@ class Player:
             self.created_at = data.get("created_at", datetime.now().isoformat())
             self.sandbox = data.get("sandbox", True)
             self.fuzzy = data.get("fuzzy", True)
+            self.streak = data.get("streak", 0)
+            self.best_streak = data.get("best_streak", 0)
+            self.last_played = data.get("last_played", None)
+            self.play_dates = data.get("play_dates", [])
+            self.attempts = data.get("attempts", {})
+            self.achievements = data.get("achievements", [])
             # Applique les déblocages au chargement
             self.check_and_apply_unlocks()
+            # Rattrape les succès déjà mérités (anciennes sauvegardes)
+            self.new_achievements()
         except (TypeError, AttributeError):
             raise SaveCorrupted(SAVE_FILE)
         return True

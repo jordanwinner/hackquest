@@ -43,6 +43,7 @@ def main_menu(player):
         separator()
         print(f"""
   {CYAN}{BOLD}[1]{RESET}  🎮  Jouer — Choisir une mission
+  {YELLOW}{BOLD}[R]{RESET}  🔁  Réviser mes points faibles
   {MAGENTA}{BOLD}[2]{RESET}  🎯  Campagne — Opération Nightfall
   {MAGENTA}{BOLD}[3]{RESET}  🕸️   Pivot — Réseau interne multi-cibles
   {CYAN}{BOLD}[4]{RESET}  📊  Mes statistiques
@@ -84,6 +85,9 @@ def main_menu(player):
                             cat_data = MISSIONS[cat_id]
                             action = run_mission(player, action)
 
+        elif choice in ("r", "R", "révision", "revision"):
+            run_review(player)
+
         elif choice == "2":
             play_campaign(player)
 
@@ -106,6 +110,43 @@ def main_menu(player):
             clear()
             print(f"\n{CYAN}  À bientôt, {player.name} ! Continue de hacker ! 🔥{RESET}\n")
             sys.exit(0)
+
+
+def run_review(player):
+    """Révision espacée : rejoue les missions où tu as galéré (échecs + indices),
+    les plus coriaces d'abord. Une mission réussie ici sort de la liste."""
+    from core.registry import get_mission_by_id
+    clear()
+    header()
+    print(f"{BOLD}  🔁  RÉVISION — tes points faibles{RESET}\n")
+
+    ids = player.tricky_missions()
+    missions = [m for m in (get_mission_by_id(i) for i in ids) if m]
+    if not missions:
+        info("Rien à réviser pour l'instant.")
+        print(f"  {DIM}Les missions où tu te trompes ou prends des indices apparaîtront ici,{RESET}")
+        print(f"  {DIM}pour que tu puisses les retravailler jusqu'à les maîtriser.{RESET}")
+        press_enter()
+        return
+
+    print(f"  {len(missions)} mission(s) à revoir, les plus coriaces en premier :\n")
+    for m in missions:
+        a = player.attempts.get(m["id"], {})
+        print(f"   • {BOLD}{m['title']}{RESET}  {DIM}({a.get('fails', 0)} échec(s), {a.get('hints', 0)} indice(s)){RESET}")
+    print(f"\n  {DIM}back pour arrêter la révision à tout moment.{RESET}")
+    press_enter()
+
+    for m in missions:
+        action = run_mission(player, m, chain=False)
+        if action == "done":
+            # maîtrisée : on la retire des points faibles
+            player.attempts.pop(m["id"], None)
+            player.save()
+        elif action == "abort":
+            break
+
+    success("Révision terminée.")
+    press_enter()
 
 
 def show_stats(player):
@@ -132,6 +173,45 @@ def show_stats(player):
 
     for line in lines:
         print(f"  {line}")
+
+    # ── Activité : série de jours, difficulté, succès ──
+    from core.registry import get_all_missions_flat
+    from core.fzf import mission_difficulty
+    from core.player import ACHIEVEMENTS
+    from core.labs import LABS
+    from datetime import date, timedelta
+
+    labs_done = sum(1 for mid in player.completed_missions if mid in LABS)
+    tiers = {"Facile": [0, 0], "Moyen": [0, 0], "Difficile": [0, 0], "Expert": [0, 0]}
+    for m in get_all_missions_flat():
+        _g, lbl, _c = mission_difficulty(m)
+        tiers[lbl][1] += 1
+        if m["id"] in player.completed_missions:
+            tiers[lbl][0] += 1
+
+    fire = " 🔥" if player.streak >= 3 else ""
+    print(f"\n  {BOLD}Activité{RESET}")
+    print(f"   Série    : {YELLOW}{player.streak} jour(s){RESET}{fire}   {DIM}(record : {player.best_streak}){RESET}")
+    print(f"   Labos 💻 : {GREEN}{labs_done}{RESET} missions en vrai shell")
+
+    week = []
+    for i in range(6, -1, -1):
+        day = (date.today() - timedelta(days=i)).strftime("%Y-%m-%d")
+        week.append("▰" if day in player.play_dates else "▱")
+    print(f"   7 jours  : {CYAN}{' '.join(week)}{RESET}  {DIM}(▰ = joué){RESET}")
+
+    print(f"\n  {BOLD}Par difficulté{RESET}")
+    for lbl in ("Facile", "Moyen", "Difficile", "Expert"):
+        d, t = tiers[lbl]
+        print(f"   {lbl:<10}: {GREEN}{d}{RESET}/{t}")
+
+    unlocked = [a for a in ACHIEVEMENTS if a[0] in player.achievements]
+    print(f"\n  {BOLD}Succès{RESET}  {YELLOW}{len(unlocked)}{RESET}/{len(ACHIEVEMENTS)}")
+    for aid, label, desc, _cond in ACHIEVEMENTS:
+        if aid in player.achievements:
+            print(f"   {label}  {DIM}— {desc}{RESET}")
+        else:
+            print(f"   {DIM}🔒 {desc}{RESET}")
 
     from core.registry import ALL_MISSIONS
     print(f"\n{BOLD}  Détail par catégorie :{RESET}\n")
@@ -265,6 +345,14 @@ def show_cheatsheet():
             ("factordb.com",                 "Factorisation de nombres"),
         ],
     }
+
+    from core.fzf import fzf_available, fuzzy_cheatsheet
+    if fzf_available():
+        print(f"  {DIM}Recherche floue : tape un mot (ex : nmap, base64, suid)…{RESET}\n")
+        entries = [(cmd, desc, section)
+                   for section, cmds in sections.items() for cmd, desc in cmds]
+        fuzzy_cheatsheet(entries)
+        return
 
     for section, cmds in sections.items():
         print(f"\n{CYAN}{BOLD}  {section}{RESET}")

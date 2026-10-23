@@ -168,6 +168,41 @@ def fuzzy_pick_mission(player, prompt_label="Mission"):
         return get_mission_by_id(mid)
 
 
+def fuzzy_cheatsheet(entries):
+    """Recherche floue dans le cheatsheet.
+    entries : liste de (commande, description, section). Boucle jusqu'à ⎋.
+    Renvoie True si fzf a bien été lancé (sinon le menu classique prend le relais)."""
+    if not fzf_available():
+        return False
+    lines = []
+    for cmd, desc, section in entries:
+        disp = f"\033[32m{cmd}{R}   \033[2m{desc}  ·{section}·{R}"
+        lines.append(f"{cmd}\t{disp}")   # champ 1 = commande brute
+    args = [
+        "fzf", "--ansi", "--delimiter", "\t", "--with-nth", "2..",
+        "--prompt", "Cheatsheet ❯ ", "--pointer", "▶",
+        "--height", "95%", "--layout", "reverse", "--border", "rounded",
+        "--info", "inline", "--cycle",
+        "--header", "tape pour chercher une commande   ·   ⏎ l'afficher en grand   ·   ⎋ revenir",
+        "--color", _FZF_COLOR,
+    ]
+    while True:
+        try:
+            r = subprocess.run(args, input="\n".join(lines), text=True,
+                               stdout=subprocess.PIPE)
+        except Exception:
+            return True
+        out = r.stdout.strip()
+        if r.returncode != 0 or not out:
+            return True
+        cmd = out.split("\t", 1)[0]
+        print(f"\n  \033[1m\033[32m{cmd}{R}\n")
+        try:
+            input("  ⏎ pour revenir au cheatsheet… ")
+        except (EOFError, KeyboardInterrupt):
+            return True
+
+
 def _show_locked(cat_id):
     """Petit message quand on choisit une catégorie verrouillée dans le sélecteur."""
     from core.registry import ALL_MISSIONS, unlock_hint
