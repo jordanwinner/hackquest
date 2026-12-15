@@ -50,6 +50,7 @@ def main_menu(player):
   {CYAN}{BOLD}[5]{RESET}  📖  Guide des commandes (cheatsheet)
   {CYAN}{BOLD}[6]{RESET}  🗺️   Carte de progression
   {CYAN}{BOLD}[7]{RESET}  ⚙️   Paramètres
+  {MAGENTA}{BOLD}[T]{RESET}  📊  Dashboard visuel (TUI)
   {DIM}[0]  Quitter{RESET}
 """)
         separator()
@@ -87,6 +88,19 @@ def main_menu(player):
 
         elif choice in ("r", "R", "révision", "revision"):
             run_review(player)
+
+        elif choice in ("t", "T", "dashboard", "tui"):
+            import subprocess
+            here = os.path.dirname(os.path.abspath(__file__))
+            # textual tourne dans un venv isolé (voir install.sh) ; sinon on tente
+            # le python courant, et tui.py affiche un message si textual manque.
+            venv_py = os.path.expanduser("~/.hackquest-tui/bin/python")
+            py = venv_py if os.path.exists(venv_py) else sys.executable
+            try:
+                subprocess.run([py, os.path.join(here, "tui.py")])
+            except Exception as e:
+                error(f"Dashboard indisponible : {e}")
+                press_enter()
 
         elif choice == "2":
             play_campaign(player)
@@ -214,18 +228,36 @@ def show_stats(player):
             print(f"   {DIM}🔒 {desc}{RESET}")
 
     from core.registry import ALL_MISSIONS
-    print(f"\n{BOLD}  Détail par catégorie :{RESET}\n")
-    for cat_id, cat_data in ALL_MISSIONS.items():
-        done = sum(1 for m in cat_data["missions"] if m["id"] in player.completed_missions)
-        total = len(cat_data["missions"])
-        unlocked = cat_id in player.unlocked_categories
-        if unlocked:
-            filled = int((done / total) * 20) if total else 0
-            bar_fill = f"{GREEN}{'█' * filled}{'░' * (20 - filled)}{RESET}"
-            print(f"  {cat_data['title']}")
-            print(f"    {bar_fill} {done}/{total}\n")
-        else:
-            print(f"  {DIM}🔒 {cat_data['title']} (verrouillé){RESET}\n")
+    if RICH:
+        tbl = make_table(title="Détail par catégorie", columns=[
+            "Catégorie",
+            {"header": "Progression", "justify": "left"},
+            {"header": "", "justify": "right"},
+        ])
+        for cat_id, cat_data in ALL_MISSIONS.items():
+            done = sum(1 for m in cat_data["missions"] if m["id"] in player.completed_missions)
+            total = len(cat_data["missions"])
+            if cat_id in player.unlocked_categories:
+                filled = int((done / total) * 20) if total else 0
+                bar = f"[ok]{'█' * filled}[/][muted]{'░' * (20 - filled)}[/]"
+                tbl.add_row(cat_data["title"], bar, f"{done}/{total}")
+            else:
+                tbl.add_row(f"[muted]🔒 {cat_data['title']}[/]", "[muted]verrouillé[/]", "")
+        print()
+        console.print(tbl)
+    else:
+        print(f"\n{BOLD}  Détail par catégorie :{RESET}\n")
+        for cat_id, cat_data in ALL_MISSIONS.items():
+            done = sum(1 for m in cat_data["missions"] if m["id"] in player.completed_missions)
+            total = len(cat_data["missions"])
+            unlocked = cat_id in player.unlocked_categories
+            if unlocked:
+                filled = int((done / total) * 20) if total else 0
+                bar_fill = f"{GREEN}{'█' * filled}{'░' * (20 - filled)}{RESET}"
+                print(f"  {cat_data['title']}")
+                print(f"    {bar_fill} {done}/{total}\n")
+            else:
+                print(f"  {DIM}🔒 {cat_data['title']} (verrouillé){RESET}\n")
 
     press_enter()
 

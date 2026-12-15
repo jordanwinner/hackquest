@@ -139,6 +139,19 @@ def _lab_ready(player):
 def _header(mission, already_done, animate):
     clear()
     header()
+    # Rendu rich (panneau) si disponible
+    try:
+        from core.fzf import mission_difficulty
+        from core.labs import LABS
+        g, dlabel, _c = mission_difficulty(mission)
+        diff = f"{g} {dlabel}"
+        is_lab = mission["id"] in LABS
+    except Exception:
+        diff, is_lab = None, False
+    if mission_panel(mission["title"], mission["xp"], mission["story"],
+                     mission["objective"], already_done, difficulty=diff, is_lab=is_lab):
+        return
+    # ── Repli texte ──
     print(f"{BOLD}  📌 {mission['title']}{RESET}  {DIM}(+{mission['xp']} XP){RESET}")
     separator()
     print(f"\n{CYAN}  📖 Histoire :{RESET}")
@@ -200,6 +213,11 @@ def _complete(player, mission, already_done):
         player.save()
         for _aid, _label, _desc in player.new_achievements():
             print(f"\n{MAGENTA}{BOLD}  🏆 Succès débloqué : {_label}{RESET}  {DIM}— {_desc}{RESET}")
+            try:
+                from core.visuals import show_badge
+                show_badge(_desc, "or")   # vraie image du badge (chafa), sinon silencieux
+            except Exception:
+                pass
             player.save()
     else:
         info("Mission déjà complétée — pas d'XP supplémentaire.")
@@ -280,6 +298,7 @@ def run_text_mission(player, mission, chain=True):
         print(f"\n  Commandes disponibles :")
         print(f"  {CYAN}[commande]{RESET}  Tape la commande attendue pour valider")
         print(f"  {YELLOW}hint{RESET}        Affiche un indice (-5 XP)")
+        print(f"  {DIM}solution{RESET}    Révèle la commande, colorée (-15 XP)")
         print(f"  {DIM}skip{RESET}        Passe cette mission")
         print(f"  {DIM}back{RESET}        Retour à la liste\n")
 
@@ -301,6 +320,24 @@ def run_text_mission(player, mission, chain=True):
 
         if cmd == "hint":
             hint_index = _hint(player, mission, hint_index)
+            press_enter()
+            continue
+
+        if cmd in ("solution", "sol"):
+            # expected_cmd est une liste : on montre la solution complète du labo
+            # si elle existe, sinon les commandes acceptées (une par ligne).
+            from core.labs import LABS
+            lab_sol = LABS.get(mission["id"], {}).get("solution")
+            exp = lab_sol or "\n".join(mission.get("expected_cmd") or [])
+            if not exp:
+                info("Pas de commande unique à révéler pour cette mission.")
+            else:
+                player.xp = max(0, player.xp - 15)
+                player.record_hint(mission["id"])
+                player.save()
+                warning("-15 XP : solution révélée.")
+                from core.visuals import show_code
+                show_code(exp, "bash", title="solution")
             press_enter()
             continue
 

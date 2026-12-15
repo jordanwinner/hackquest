@@ -93,6 +93,49 @@ else
     echo -e "  ℹ  fzf absent — menu classique (installe fzf pour la recherche floue)."
 fi
 
+# ── rich (optionnel) : rendu visuel enrichi (panneaux, tables, couleurs)
+if python3 -c "import rich" &>/dev/null; then
+    echo -e "  ${GREEN}✅ rich présent (rendu visuel enrichi)${NC}"
+else
+    echo -e "  ⚙  Rendu enrichi : installation de rich (optionnel)..."
+    if apt_install python3-rich || python3 -m pip install --user --break-system-packages -q rich &>/dev/null; then
+        echo -e "  ${GREEN}✅ rich installé${NC}"
+    else
+        echo -e "  ℹ  rich non installé — rendu classique (le jeu marche quand même)."
+    fi
+fi
+
+# ── Rendu visuel avancé (optionnel) : delta (diffs), bat (code coloré),
+#    chafa (images dans le terminal), Pillow (génération des badges)
+echo -e "  ⚙  Rendu visuel avancé (optionnel : images de succès, code coloré, diffs)…"
+command -v delta &>/dev/null                               || apt_install git-delta || true
+command -v bat &>/dev/null || command -v batcat &>/dev/null || apt_install bat || true
+command -v chafa &>/dev/null                               || apt_install chafa || true
+python3 -c "import PIL" &>/dev/null                        || apt_install python3-pil || true
+echo -e "  ${GREEN}✅ Rendu visuel avancé : ce qui manquait a été tenté (sinon, repli automatique).${NC}"
+
+# ── Dashboard TUI (optionnel) : textual dans un venv ISOLÉ
+#    textual exige une version récente de rich qui peut entrer en conflit avec
+#    d'autres outils (pwncat, open-interpreter…). On l'isole dans son propre
+#    environnement virtuel : zéro impact sur ton Python système.
+TUI_VENV="$HOME/.hackquest-tui"
+if [ -x "$TUI_VENV/bin/python" ] && "$TUI_VENV/bin/python" -c "import textual" &>/dev/null; then
+    echo -e "  ${GREEN}✅ Dashboard TUI prêt (venv isolé)${NC}"
+else
+    echo -e "  ⚙  Dashboard TUI (optionnel) : création d'un venv isolé pour textual…"
+    apt_install python3-venv >/dev/null 2>&1 || true
+    # Venv lié à l'interpréteur RÉEL (ex. /usr/bin/python3.14) et non au lien
+    # `python3` : sinon une mise à jour de Python casse le venv (textual introuvable).
+    # --clear refait proprement un venv existant mais cassé.
+    PY_REAL="$(readlink -f "$(command -v python3)")"
+    if "$PY_REAL" -m venv --clear "$TUI_VENV" 2>/dev/null && "$TUI_VENV/bin/pip" install -q --upgrade pip textual &>/dev/null; then
+        echo -e "  ${GREEN}✅ Dashboard TUI installé (venv : $TUI_VENV)${NC}"
+    else
+        echo -e "  ℹ  Dashboard TUI non installé (optionnel). Pour l'activer plus tard :"
+        echo -e "       python3 -m venv ~/.hackquest-tui && ~/.hackquest-tui/bin/pip install textual"
+    fi
+fi
+
 # ── Créer la commande hackquest dans ~/.local/bin
 mkdir -p "$BIN_DIR"
 chmod +x "$GAME_DIR/hackquest"

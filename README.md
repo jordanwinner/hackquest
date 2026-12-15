@@ -67,6 +67,8 @@ Sans Docker, le jeu fonctionne quand même : ces missions passent en **mode text
 - **Enchaînement fluide** : après une réussite, tu passes à la mission suivante ou au niveau suivant sans repasser par le menu.
 - **Recherche floue (fzf)** : si `fzf` est installé, « Jouer » ouvre un sélecteur instantané — tape quelques lettres pour retrouver n'importe quelle mission parmi les débloquées, avec un **aperçu** (histoire + objectif + XP) à droite. Désactivable dans ⚙️ Paramètres ; sans fzf, le menu classique reste.
 - **Indices** (`hint`), **cheatsheet** intégrée, **carte de progression**, **statistiques** détaillées.
+- **Rendu soigné (optionnel)** : avec `rich`, briefings de mission en panneaux et statistiques en tableaux ; avec `chafa`, les succès s'affichent en **vrais badges image** ; avec `bat`, la commande `solution` est colorée. Rien n'est obligatoire : sans ces outils, le jeu retombe sur l'affichage classique.
+- **Dashboard TUI** (touche **T** du menu) : profil, succès et progression par catégorie dans une interface navigable ([textual](https://textual.textualize.io/), installé dans un venv isolé `~/.hackquest-tui` qui ne touche pas à ton Python système).
 - **Sans risque** : chaque labo tourne dans un conteneur isolé, sans réseau, en utilisateur non-root — tu peux tout casser.
 - **Reprend où tu t'es arrêté** : sauvegarde automatique et robuste (écriture atomique + copie de secours).
 
@@ -136,6 +138,7 @@ Chaque conteneur est lancé **sans réseau** (`--network none`), en **utilisateu
 |---|---|
 | `[commande]` | tente de résoudre la mission |
 | `hint` | indice (−5 XP) · `objectif` rappelle le but |
+| `solution` | révèle la commande attendue (−15 XP) |
 | `reset` | remet le labo à neuf · `skip` passe la mission |
 | `back` / `q` / **Ctrl+C** | retour (dans un labo, Ctrl+C arrête la commande) |
 | **Ctrl+D** | quitte le jeu |
