@@ -18,18 +18,6 @@ Les missions avancées se jouent dans un **vrai shell**, sur un faux serveur com
 
 </div>
 
-> [!WARNING]
-> **🧪 Branche de test `v5` — nouvelle interface plein écran.** Cette version n'est pas encore celle installée par défaut.
->
-> ```bash
-> git clone -b v5 https://github.com/jordanwinner/hackquest.git hackquest-v5
-> cd hackquest-v5 && ./install.sh     # installe textual dans un venv isolé (~/.hackquest-tui)
-> ./hackquest                          # ou : ./hackquest --classic pour l'ancien affichage
-> ```
->
-> Ta progression est partagée avec la version normale (`~/.hackquest_save.json`).
-> Un bug, une idée ? Ouvre une [issue](https://github.com/jordanwinner/hackquest/issues) en précisant « v5 ».
-
 ---
 
 ## ✨ Pourquoi HackQuest
