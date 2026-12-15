@@ -50,7 +50,7 @@ def main_menu(player):
   {CYAN}{BOLD}[5]{RESET}  📖  Guide des commandes (cheatsheet)
   {CYAN}{BOLD}[6]{RESET}  🗺️   Carte de progression
   {CYAN}{BOLD}[7]{RESET}  ⚙️   Paramètres
-  {MAGENTA}{BOLD}[T]{RESET}  📊  Dashboard visuel (TUI)
+  {MAGENTA}{BOLD}[T]{RESET}  ✨  Interface v5 (plein écran)
   {DIM}[0]  Quitter{RESET}
 """)
         separator()
@@ -89,17 +89,15 @@ def main_menu(player):
         elif choice in ("r", "R", "révision", "revision"):
             run_review(player)
 
-        elif choice in ("t", "T", "dashboard", "tui"):
-            import subprocess
-            here = os.path.dirname(os.path.abspath(__file__))
-            # textual tourne dans un venv isolé (voir install.sh) ; sinon on tente
-            # le python courant, et tui.py affiche un message si textual manque.
+        elif choice in ("t", "T", "v5", "tui"):
+            # bascule vers l'interface v5 : on remplace ce processus (même sauvegarde)
             venv_py = os.path.expanduser("~/.hackquest-tui/bin/python")
             py = venv_py if os.path.exists(venv_py) else sys.executable
+            player.save()
             try:
-                subprocess.run([py, os.path.join(here, "tui.py")])
-            except Exception as e:
-                error(f"Dashboard indisponible : {e}")
+                os.execv(py, [py, os.path.abspath(__file__)])
+            except OSError as e:
+                error(f"Interface v5 indisponible : {e}")
                 press_enter()
 
         elif choice == "2":
@@ -530,6 +528,11 @@ def first_launch(player):
 
 
 def main():
+    # Interface v5 (textual) par défaut ; --classic garde l'affichage d'origine.
+    if "--classic" not in sys.argv:
+        import hqtui
+        if hqtui.available():
+            return hqtui.run()
     player = Player()
     try:
         is_new = not player.load()

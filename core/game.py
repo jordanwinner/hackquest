@@ -186,41 +186,24 @@ def _hint(player, mission, hint_index):
 
 
 def _complete(player, mission, already_done):
+    """Réussite (mode classique) : les règles sont dans core.engine, ici on affiche."""
+    from core import engine
     mission_complete_animation(mission["xp"])
-
-    if not already_done:
-        leveled_up = player.add_xp(mission["xp"], mission["title"])
-        player.complete_mission(mission["id"])
-
-        # Déblocages dynamiques selon progression
-        new_unlocks = player.check_and_apply_unlocks()
-        for unlock in new_unlocks:
-            from core.registry import ALL_MISSIONS
-            cat_title = ALL_MISSIONS.get(unlock, {}).get("title", unlock.replace("_", " ").title())
-            print(f"\n{MAGENTA}{BOLD}  🔓 Nouvelle catégorie débloquée : {cat_title} !{RESET}")
-
-        # Déblocages explicites dans la mission (compatibilité)
-        for unlock in mission.get("unlocks", []):
-            if unlock not in player.unlocked_categories:
-                player.unlock_category(unlock)
-
-        if leveled_up:
-            from core.player import LEVELS
-            _, lvl_title, lvl_icon = LEVELS[player.level]
-            level_up_animation(lvl_title, lvl_icon)
-
-        player.touch_today()          # met à jour la série de jours
-        player.save()
-        for _aid, _label, _desc in player.new_achievements():
-            print(f"\n{MAGENTA}{BOLD}  🏆 Succès débloqué : {_label}{RESET}  {DIM}— {_desc}{RESET}")
-            try:
-                from core.visuals import show_badge
-                show_badge(_desc, "or")   # vraie image du badge (chafa), sinon silencieux
-            except Exception:
-                pass
-            player.save()
-    else:
+    res = engine.complete(player, mission)
+    if res["already_done"]:
         info("Mission déjà complétée — pas d'XP supplémentaire.")
+        return
+    for cat_title in res["unlocks"]:
+        print(f"\n{MAGENTA}{BOLD}  🔓 Nouvelle catégorie débloquée : {cat_title} !{RESET}")
+    if res["leveled_up"]:
+        level_up_animation(res["level_title"], res["level_icon"])
+    for _label, _desc in res["achievements"]:
+        print(f"\n{MAGENTA}{BOLD}  🏆 Succès débloqué : {_label}{RESET}  {DIM}— {_desc}{RESET}")
+        try:
+            from core.visuals import show_badge
+            show_badge(_desc, "or")   # vraie image du badge (chafa), sinon silencieux
+        except Exception:
+            pass
 
 
 def _category_of(mid):

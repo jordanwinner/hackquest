@@ -1,3 +1,10 @@
 #!/usr/bin/env bash
-# Lanceur : suit le lien symbolique pour trouver le dossier du jeu, où qu'il soit
-exec python3 "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/hackquest.py" "$@"
+# Lanceur : suit le lien symbolique pour trouver le dossier du jeu, où qu'il soit.
+# Interface v5 : textual vit dans un venv isolé (~/.hackquest-tui) ; s'il est là
+# et fonctionne, on l'utilise, sinon le jeu tourne en mode classique.
+DIR="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+VENV_PY="$HOME/.hackquest-tui/bin/python"
+if [[ " $* " != *" --classic "* ]] && [ -x "$VENV_PY" ] && "$VENV_PY" -c "import textual" 2>/dev/null; then
+    exec "$VENV_PY" "$DIR/hackquest.py" "$@"
+fi
+exec python3 "$DIR/hackquest.py" "$@"

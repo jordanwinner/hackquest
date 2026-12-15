@@ -1,0 +1,232 @@
+/* HackQuest v5 — Tokyonight. Fond #1a1b26, panneaux #16161e, accent bleu #7aa2f7, violet #bb9af7. */
+
+Screen {
+    background: #1a1b26;
+    color: #c0caf5;
+}
+
+Footer {
+    background: #16161e;
+}
+Footer .footer-key--key {
+    color: #7aa2f7;
+    background: #16161e;
+    text-style: bold;
+}
+Footer .footer-key--description {
+    color: #565f89;
+}
+
+/* ── Ouverture ── */
+SplashScreen {
+    align: center middle;
+}
+#logo { width: auto; }
+#tagline { width: auto; margin-top: 1; }
+#welcome { width: auto; margin-top: 2; }
+#press { width: auto; margin-top: 2; }
+
+/* ── Pseudo ── */
+#name-box {
+    width: 86;
+    height: auto;
+    padding: 1 3;
+    border: tall #3b4261;
+    background: #16161e;
+}
+#name-logo { margin-bottom: 1; }
+#name-rules { margin-bottom: 1; }
+#name-input {
+    margin-top: 1;
+    border: tall #7aa2f7;
+    background: #1a1b26;
+}
+
+/* ── Barre du haut ── */
+#topbar {
+    height: 1;
+    background: #16161e;
+    padding: 0 2;
+}
+#brand { width: auto; }
+#who { width: 1fr; content-align: right middle; text-align: right; }
+
+/* ── Carte des missions ── */
+#home { height: 1fr; }
+
+#side {
+    width: 42;
+    padding: 1 1 0 2;
+    background: #16161e;
+    border-right: tall #24283b;
+}
+#profile { height: auto; padding: 0 0 0 1; }
+#side-xp { height: 1; margin: 1 0 0 1; }
+#side-xp-cap { height: 1; padding-left: 1; }
+#cats-label { margin: 1 0 0 1; height: 1; }
+
+OptionList {
+    background: transparent;
+    border: none;
+    padding: 0;
+    scrollbar-size-vertical: 1;
+    scrollbar-color: #3b4261;
+    scrollbar-background: transparent;
+}
+OptionList > .option-list--option-highlighted {
+    background: #292e42;
+    text-style: none;
+}
+OptionList:focus > .option-list--option-highlighted {
+    background: #2e3c64;
+    text-style: none;
+}
+OptionList > .option-list--option-hover {
+    background: #222436;
+}
+#cats { height: 1fr; margin-top: 1; }
+
+#main { width: 1fr; padding: 1 3 0 3; }
+#cat-head { height: auto; margin-bottom: 1; }
+#missions {
+    height: 1fr;
+    border: round #24283b;
+    padding: 0 1;
+}
+#missions:focus { border: round #3d59a1; }
+#preview {
+    height: auto;
+    max-height: 14;
+    margin: 1 0 1 0;
+    padding: 1 2;
+    background: #16161e;
+    border-left: thick #7aa2f7;
+}
+
+/* ── Mission ── */
+#m-top {
+    height: 1;
+    background: #16161e;
+}
+#m-crumbs { width: 1fr; }
+#m-tags { width: auto; }
+#m-brief {
+    height: auto;
+    margin: 1 2 0 2;
+    padding: 1 2;
+    background: #16161e;
+    border-left: thick #bb9af7;
+}
+#term {
+    height: 1fr;
+    margin: 1 2 0 2;
+    padding: 0 1;
+    background: #13131c;
+    border: round #2a2f45;
+    border-title-color: #9ece6a;
+    border-title-style: bold;
+    scrollbar-size-vertical: 1;
+    scrollbar-color: #3b4261;
+    scrollbar-background: #13131c;
+}
+#term:focus { border: round #3d59a1; }
+#m-input-row {
+    height: 3;
+    margin: 0 2 1 2;
+    background: #13131c;
+    border: round #3d59a1;
+    padding: 0 1;
+}
+#m-prompt { width: auto; height: 1; }
+#m-input {
+    height: 1;
+    border: none;
+    background: transparent;
+    padding: 0;
+}
+#m-input:focus { border: none; background: transparent; }
+#m-input > .input--placeholder { color: #414868; }
+#m-input > .input--cursor { background: #7aa2f7; color: #13131c; }
+
+/* ── Fenêtres ── */
+ModalScreen {
+    align: center middle;
+    background: #0c0c12 70%;
+}
+#done-box {
+    width: 86;
+    height: auto;
+    padding: 1 4;
+    background: #16161e;
+    border: tall #9ece6a;
+}
+#done-title { content-align: center middle; text-align: center; width: 100%; }
+#done-sub { text-align: center; width: 100%; margin-top: 1; }
+#done-xp { text-align: center; width: 100%; margin-top: 1; height: 1; }
+#done-bar { height: 1; margin-top: 1; }
+#done-caption { margin-top: 0; height: 1; width: 100%; text-align: center; }
+#done-box > Static, #build-box > Static, #help-box > Static, #done-actions, #build-actions {
+    background: transparent;
+}
+#done-news { margin-top: 1; height: auto; }
+#done-actions, #build-actions {
+    height: auto;
+    margin-top: 1;
+    align: center middle;
+}
+
+Button {
+    margin: 0 1;
+    min-width: 16;
+    height: 3;
+    background: #24283b;
+    color: #c0caf5;
+    border: tall #3b4261;
+    text-style: bold;
+}
+Button:hover { background: #2e3c64; }
+Button:focus { border: tall #7aa2f7; text-style: bold; }
+Button.-primary {
+    background: #3d59a1;
+    color: #ffffff;
+    border: tall #7aa2f7;
+}
+Button.-primary:hover { background: #4a6bbd; }
+
+#build-box, #help-box {
+    width: 80;
+    height: auto;
+    max-height: 90%;
+    padding: 1 3;
+    background: #16161e;
+    border: tall #7dcfff;
+}
+#build-text { margin: 1 0; }
+#build-log {
+    height: 14;
+    background: #13131c;
+    border: round #24283b;
+}
+
+/* ── Statistiques ── */
+#stats {
+    padding: 1 2;
+    scrollbar-size-vertical: 1;
+    scrollbar-color: #3b4261;
+    scrollbar-color-hover: #565f89;
+    scrollbar-background: #1a1b26;
+}
+#stats-row, #stats-row2 { height: auto; }
+.card {
+    width: 1fr;
+    height: auto;
+    padding: 1 2;
+    margin: 0 1 1 0;
+    background: #1a1b26;
+    border: round #2a2f45;
+    border-title-color: #bb9af7;
+    border-title-style: bold;
+}
+
+.modal-title { margin-bottom: 1; }
+.modal-foot { margin-top: 1; }

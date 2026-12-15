@@ -112,8 +112,13 @@ class ShellError(Exception):
 
 
 class Lab:
-    def __init__(self, spec):
+    def __init__(self, spec, on_line=None, columns=None):
+        """on_line : si fourni, reçoit chaque ligne de sortie (avec ses couleurs) au lieu
+        de print() — c'est ainsi que l'interface textual affiche le shell.
+        columns : largeur annoncée au shell (par défaut celle du terminal)."""
         self.spec = spec
+        self.on_line = on_line
+        self.columns = columns
         # mode « attache » : on se branche sur un conteneur déjà lancé (ex. la
         # machine de rebond d'un scénario réseau) au lieu d'en créer un.
         self.attached = bool(spec.get("attach"))
@@ -168,7 +173,8 @@ class Lab:
             start_new_session=True,
         )
         self._reset_reader()
-        self._send(SHELL_INIT.replace("@COLUMNS@", str(shutil.get_terminal_size().columns)))
+        cols = self.columns or shutil.get_terminal_size().columns
+        self._send(SHELL_INIT.replace("@COLUMNS@", str(cols)))
         self._send(f"echo {self.marker}$$\n")
         _, pid = self._read_until_marker(10, echo=False)
         self.shell_pid = pid.strip() or None
@@ -185,7 +191,7 @@ class Lab:
 
     def reset(self):
         self.close()
-        self.__init__(self.spec)
+        self.__init__(self.spec, self.on_line, self.columns)
         self.start()
 
     # ── exécution ────────────────────────────────────────────────────────
@@ -234,10 +240,17 @@ class Lab:
         if KILLED.match(line):  # bruit laissé par l'arrêt d'une commande trop longue
             return
         self._lines.append(ANSI.sub("", line))  # la vérification travaille sur le texte brut
+        show = self.on_line or print
         if echo and len(self._lines) <= MAX_SHOWN:
-            print(line)
+            show(line)
         elif echo and len(self._lines) == MAX_SHOWN + 1:
-            print(f"\033[2m  … sortie tronquée à l'écran ({MAX_SHOWN} lignes) — ajoute | head ou | less\033[0m")
+            show(f"\033[2m  … sortie tronquée à l'écran ({MAX_SHOWN} lignes) — ajoute | head ou | less\033[0m")
+
+    def interrupt(self):
+        """Ctrl+C depuis une autre partie du programme (interface textual) : la commande en
+        cours est tuée, run() se termine normalement et signale l'arrêt « ctrl-c »."""
+        self._interrupt_req = True
+        self._kill_children()
 
     def _kill_children(self):
         if self.shell_pid:
@@ -251,6 +264,7 @@ class Lab:
         Renvoie (code_retour, sortie, arrêt) ; arrêt vaut None, "timeout" ou "ctrl-c"."""
         # stdin fermé : une commande qui attend une saisie (cat sans argument...) ne bloque pas le shell
         self._reset_reader()
+        self._interrupt_req = False
         self._send(f"{{ {command}\n}} </dev/null 2>&1; __hq=$?; echo; echo \"{self.marker}$__hq:$PWD\"\n")
         interrupted = None
         try:
@@ -267,6 +281,8 @@ class Lab:
             # `exit` tape par le joueur : on rouvre un shell au même endroit
             self._restart_shell()
             return 0, "", None
+        if interrupted is None and getattr(self, "_interrupt_req", False):
+            interrupted = "ctrl-c"
         code, _, cwd = tail.partition(":")
         self.cwd = cwd or self.cwd
         return int(code) if code.isdigit() else 1, out, interrupted
@@ -368,6 +384,8 @@ class NetScenario:
 def incomplete(command):
     """True si la commande n'est pas finie (guillemet ouvert, heredoc, `if` sans `fi`...).
     bash -n ne fait qu'analyser la syntaxe : rien n'est exécuté sur la machine du joueur."""
-    res = subprocess.run(["bash", "-n", "-c", command], capture_output=True, text=True)
+    # messages de bash en anglais quelle que soit la langue du joueur (LANGUAGE=fr…)
+    env = {**os.environ, "LC_ALL": "C", "LANGUAGE": ""}
+    res = subprocess.run(["bash", "-n", "-c", command], capture_output=True, text=True, env=env)
     err = res.stderr
-    return "unexpected end of file" in err or "here-document" in err
+    return "unexpected end of file" in err or "unexpected EOF" in err or "here-document" in err
