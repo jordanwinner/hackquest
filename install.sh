@@ -23,8 +23,17 @@ _apt_updated=0
 
 apt_install() {                 # $1 = paquet ; renvoie 0 si installé avec succès
     [ "$HAS_APT" = 1 ] || return 1
-    if [ "$_apt_updated" = 0 ]; then $SUDO apt-get update -qq && _apt_updated=1; fi
-    $SUDO apt-get install -y -qq "$1" >/dev/null 2>&1
+    if [ "$_apt_updated" = 0 ]; then
+        # sans ces messages, l'install semble figée (mot de passe invisible, apt occupé)
+        if [ -n "$SUDO" ] && ! sudo -n true 2>/dev/null; then
+            echo -e "  🔑 sudo va te demander ton mot de passe : c'est normal que rien ne s'affiche quand tu tapes, valide avec Entrée."
+        fi
+        if pgrep -x 'apt|apt-get|dpkg' >/dev/null || pgrep -f 'bin/unattended-upgrade' >/dev/null; then
+            echo -e "  ⏳ Le système installe déjà des mises à jour (apt occupé) : on attend qu'il finisse, ça peut prendre quelques minutes…"
+        fi
+        $SUDO apt-get -o DPkg::Lock::Timeout=600 update -qq && _apt_updated=1
+    fi
+    $SUDO apt-get -o DPkg::Lock::Timeout=600 install -y -qq "$1" >/dev/null 2>&1
 }
 
 echo -e "\n${CYAN}${BOLD}"

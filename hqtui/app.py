@@ -203,9 +203,10 @@ class HomeScreen(Screen):
             keep = next((i for i, c in enumerate(self.cat_ids)
                          if c in p.unlocked_categories and self._progress(c)[0] < self._progress(c)[1]), 0)
         cats.highlighted = keep
-        if first:
-            cats.focus()
         self.show_category(self.cat_ids[keep], keep_mission=not first)
+        if first:                                    # Entrée lance tout de suite la prochaine mission
+            cats.focus()
+            self.action_focus_missions()
 
     def _progress(self, cid):
         ms = ALL_MISSIONS[cid]["missions"]

@@ -124,6 +124,9 @@ class BuildModal(ModalScreen):
                 yield Button("Construire maintenant", id="b-build", variant="primary")
                 yield Button("Jouer en mode texte", id="b-text")
 
+    def on_mount(self):
+        self.query_one("#b-build", Button).focus()       # Entrée = construire, Tab = mode texte
+
     @on(Button.Pressed, "#b-build")
     def start(self):
         self.query_one("#build-actions").display = False
