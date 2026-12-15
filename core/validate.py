@@ -24,7 +24,8 @@ _WORD = re.compile(r"^[a-z][\w.+-]*$")
 
 
 def _norm(text):
-    return " ".join(text.lower().split())
+    """Minuscules partout sauf dans les options : `-sN` n'est pas `-sn`, mais `set rhosts` vaut `set RHOSTS`."""
+    return " ".join(w if w.startswith("-") else w.lower() for w in text.split())
 
 
 def _heads(expected_cmds):
@@ -64,6 +65,16 @@ def _find_all(text, keyword):
         start = text.find(keyword, start + 1)
 
 
+def _args_contain(text, end, rest):
+    """`rest` (options attendues) figure dans les arguments de la commande qui finit à `end`,
+    quelle que soit sa place : `nmap -A -oN scan.txt` contient bien `-oN`."""
+    if not rest:
+        return True
+    segment = re.split(r"[|;&]", text[end:], maxsplit=1)[0]
+    return any(s > 0 and segment[s - 1].isspace() and _edge_ok(segment, s, e, rest)
+               for s, e in _find_all(segment, rest))
+
+
 def keyword_matches(user_input, keyword, heads=()):
     text, kw = _norm(user_input), _norm(keyword)
     if not kw:
@@ -71,8 +82,10 @@ def keyword_matches(user_input, keyword, heads=()):
     first = kw.split()[0]
 
     if first in heads:
-        return any(_in_command_position(text, s) and _edge_ok(text, s, e, kw)
-                   for s, e in _find_all(text, kw))
+        rest = kw[len(first):].strip()
+        return any(_in_command_position(text, s) and _edge_ok(text, s, e, first)
+                   and _args_contain(text, e, rest)
+                   for s, e in _find_all(text, first))
 
     if _WORD.match(kw):
         for token in re.split(r"[\s|;&()`'\"{}<>=,/]+", text):
