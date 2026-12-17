@@ -368,6 +368,8 @@ class NetScenario:
 def incomplete(command):
     """True si la commande n'est pas finie (guillemet ouvert, heredoc, `if` sans `fi`...).
     bash -n ne fait qu'analyser la syntaxe : rien n'est exécuté sur la machine du joueur."""
-    res = subprocess.run(["bash", "-n", "-c", command], capture_output=True, text=True)
+    # messages de bash en anglais quelle que soit la langue du joueur (LANGUAGE=fr…)
+    env = {**os.environ, "LC_ALL": "C", "LANGUAGE": ""}
+    res = subprocess.run(["bash", "-n", "-c", command], capture_output=True, text=True, env=env)
     err = res.stderr
-    return "unexpected end of file" in err or "here-document" in err
+    return "unexpected end of file" in err or "unexpected EOF" in err or "here-document" in err
