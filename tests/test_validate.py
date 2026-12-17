@@ -71,6 +71,7 @@ class GenericKeywords(unittest.TestCase):
             ("nmap_13", "nmap -sV --script=vuln 10.10.10.5"),
             ("nav_04", "ls -hl"),
             ("pwn_02", "python3 -c \"print('A'*72)\" | ./vuln"),
+            ("pwn_02", "python3 -c \"print('A'*72)\" | ./pwn/vuln"),
         ]:
             with self.subTest(mid=mid, command=command):
                 self.assertTrue(ok(mid, command))
