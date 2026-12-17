@@ -33,7 +33,7 @@ MISSIONS_LINUX["linux_navigation"] = {
             "id": "nav_04", "title": "Tailles lisibles",
             "story": "Les tailles en octets bruts sont illisibles. Tu veux KB/MB/GB.",
             "objective": "Affiche les fichiers avec des tailles human-readable.",
-            "expected_cmd": ["ls -lh"], "accept_contains": ["-lh"],
+            "expected_cmd": ["ls -lh"], "accept_contains": ["ls -hl"],
             "xp": 15, "hints": ["-h = human-readable", "ls -lh"],
             "unlocks": [],
         },
