@@ -101,7 +101,7 @@ class NameScreen(Screen):
         for line in ("Chaque mission raconte une histoire et te donne un objectif.",
                      "Tu tapes de vraies commandes, dans un shell isolé pour les missions 💻.",
                      "Tu gagnes de l'XP, montes en rang, débloques de nouvelles catégories.",
-                     "Bloqué ? F1 donne un indice (−5 XP). Tout est sauvegardé."):
+                     "Bloqué ? Ctrl+T donne un indice (−5 XP). Tout est sauvegardé."):
             rules.append("  →  ", style=CYAN)
             rules.append(line + "\n", style=FG)
         with Middle():

@@ -72,11 +72,12 @@ class HistoryInput(Input):
 
 
 class MissionScreen(Screen):
+    # Ctrl d'abord : sur beaucoup de portables, F1-F5 sont les touches son/lumière
     BINDINGS = [
-        Binding("f1", "hint", "Indice −5"),
-        Binding("f2", "objective", "Objectif"),
-        Binding("f3", "solution", "Solution −15"),
-        Binding("f5", "reset_lab", "Labo neuf"),
+        Binding("ctrl+t,f1", "hint", "Indice −5"),
+        Binding("ctrl+o,f2", "objective", "Objectif"),
+        Binding("ctrl+s,f3", "solution", "Solution −15"),
+        Binding("ctrl+r,f5", "reset_lab", "Labo neuf"),
         Binding("ctrl+c", "interrupt", "Stop", priority=True),
         Binding("ctrl+l", "clear_log", "Effacer", show=False),
         Binding("escape", "leave", "Quitter"),
@@ -181,7 +182,7 @@ class MissionScreen(Screen):
             self.start_lab()
         else:
             self.say("✎  Mode texte : ta commande est vérifiée, pas exécutée.", MUTED)
-            self.say("   F1 indice (−5 XP) · F3 solution (−15 XP) · Échap pour revenir.", FAINT)
+            self.say("   Ctrl+T indice (−5 XP) · Ctrl+S solution (−15 XP) · Échap pour revenir.", FAINT)
             inp.focus()
 
     # ── cycle de vie du labo (threads) ──────────────────────────────────
@@ -209,8 +210,8 @@ class MissionScreen(Screen):
     def _lab_ready(self):
         if self.gone:
             return
-        self.say("💻 Connecté à srv-target — casse tout si tu veux, F5 remet le labo à neuf.", GREEN)
-        self.say("   F1 indice · F2 objectif · F3 solution · F5 reset · Échap retour", FAINT)
+        self.say("💻 Connecté à srv-target — casse tout si tu veux, Ctrl+R remet le labo à neuf.", GREEN)
+        self.say("   Ctrl+T indice · Ctrl+O objectif · Ctrl+S solution · Ctrl+R labo neuf · Échap retour", FAINT)
         self.term.write(Text(""))
         inp = self.query_one("#m-input", HistoryInput)
         inp.disabled = False
@@ -350,9 +351,9 @@ class MissionScreen(Screen):
         else:
             engine.record_fail(self.app.player, self.mission)
             if same_tool(line, self.mission):
-                self.say("↳ Bonne piste, mais il manque une option ou un argument. F2 objectif · F1 indice.", YELLOW)
+                self.say("↳ Bonne piste, mais il manque une option ou un argument. Ctrl+O objectif · Ctrl+T indice.", YELLOW)
             else:
-                self.say("✗ Ce n'est pas tout à fait ça… F1 pour un indice.", RED)
+                self.say("✗ Ce n'est pas tout à fait ça… Ctrl+T pour un indice.", RED)
 
     # ── vrai shell ───────────────────────────────────────────────────────
     @work(thread=True, group="cmd", exit_on_error=False)
@@ -382,7 +383,7 @@ class MissionScreen(Screen):
         if not v or self.closed:
             return
         if "error" in v:
-            self.say(f"⚠  {v['error']} — F5 pour remettre le labo à neuf.", ORANGE)
+            self.say(f"⚠  {v['error']} — Ctrl+R pour remettre le labo à neuf.", ORANGE)
             return
         if v["interrupted"] == "ctrl-c":
             self.say("⏹  Commande arrêtée (Ctrl+C).", MUTED)
@@ -396,9 +397,9 @@ class MissionScreen(Screen):
                 self._success()
         elif v["right"]:
             self.say("↳ Bonne commande, mais l'objectif n'est pas encore atteint "
-                     "(mauvais fichier ? mauvais dossier ?). F2 objectif · F1 indice.", YELLOW)
+                     "(mauvais fichier ? mauvais dossier ?). Ctrl+O objectif · Ctrl+T indice.", YELLOW)
         elif v["same_tool"]:
-            self.say("↳ Bonne piste, mais il manque une option ou un argument. F2 objectif · F1 indice.", YELLOW)
+            self.say("↳ Bonne piste, mais il manque une option ou un argument. Ctrl+O objectif · Ctrl+T indice.", YELLOW)
 
     # ── actions ──────────────────────────────────────────────────────────
     def action_hint(self):

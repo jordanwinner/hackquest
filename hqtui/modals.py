@@ -155,8 +155,8 @@ class HelpModal(ModalScreen):
                        ("Entrée", "jouer la mission"), ("R", "réviser tes points faibles"),
                        ("S", "statistiques et succès"), ("C · P", "campagne · scénario de pivot"),
                        ("G", "guide des commandes"), ("O", "paramètres"), ("Q", "quitter")]),
-            ("Mission", [("F1 / hint", "indice (−5 XP)"), ("F2 / objectif", "rappel du but"),
-                         ("F3 / solution", "révéler la commande (−15 XP)"), ("F5 / reset", "labo neuf"),
+            ("Mission", [("Ctrl+T / F1 / hint", "indice (−5 XP)"), ("Ctrl+O / F2 / objectif", "rappel du but"),
+                         ("Ctrl+S / F3 / solution", "révéler la commande (−15 XP)"), ("Ctrl+R / F5 / reset", "labo neuf"),
                          ("Ctrl+C", "arrêter la commande en cours"), ("↑ ↓", "historique"),
                          ("FLAG{…}", "soumettre un flag"), ("Échap", "revenir à la carte")]),
         ]
@@ -164,7 +164,7 @@ class HelpModal(ModalScreen):
         for title, items in rows:
             t.append(f"{title}\n", style=f"bold {PURPLE}")
             for k, v in items:
-                t.append(f"  {k:<16}", style=f"bold {CYAN}")
+                t.append(f"  {k:<25}", style=f"bold {CYAN}")
                 t.append(f"{v}\n", style=FG)
             t.append("\n")
         t.rstrip()
